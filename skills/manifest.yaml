@@ -13,7 +13,8 @@
   ],
   "excluded_command_prefixes": [
     ["completion"],
-    ["help"]
+    ["help"],
+    ["mcp"]
   ],
   "hidden_commands": [
     ["apps", "list"]

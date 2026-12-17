@@ -1,0 +1,29 @@
+{
+  "_note": "按仓库现有包图划分：internal 是核心实现，cmd 是 CLI 入口；根 main 包负责装配，内部包之间的依赖维持现状。",
+  "layers": {
+    "core": [
+      "internal"
+    ],
+    "cli": [
+      "cmd"
+    ],
+    "tooling": [
+      "scripts/skillmeta"
+    ]
+  },
+  "allow": {
+    "core": [],
+    "cli": [
+      "core"
+    ],
+    "tooling": []
+  },
+  "forbid": [],
+  "strict": {
+    "require_layer_under": [
+      "internal",
+      "cmd",
+      "scripts/skillmeta"
+    ]
+  }
+}
