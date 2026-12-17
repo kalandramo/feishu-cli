@@ -42,7 +42,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
         -o /out/feishu-cli .
 
 # ── Stage 2: runtime ─────────────────────────────────────────────────────────
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.m.daocloud.io/distroless/static-debian12:nonroot
 
 # 以非 root 运行。distroless 的 :nonroot tag 自带 uid 65532。
 # 该 uid 没有可写的 HOME，因此容器必须以环境变量注入凭证（FEISHU_APP_ID /
