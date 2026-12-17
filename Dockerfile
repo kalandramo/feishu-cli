@@ -13,12 +13,15 @@
 #   - distroless 不含 shell / 包管理器，把攻击面压到最小。
 # ─────────────────────────────────────────────────────────────────────────────
 
-ARG GO_VERSION=1.27.1
+ARG GO_VERSION=1.27.5
 
 # ── Stage 1: builder ─────────────────────────────────────────────────────────
-FROM golang:${GO_VERSION} AS builder
+FROM m.daocloud.io/docker.io/library/golang:${GO_VERSION} AS builder
 
 WORKDIR /src
+
+ENV GOPROXY=https://goproxy.cn,direct \
+    GO111MODULE=on
 
 # 先只复制依赖清单，让 go mod download 层可被缓存——源码改动不会让它失效。
 COPY go.mod go.sum ./
