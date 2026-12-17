@@ -14,7 +14,7 @@ vars:
   BIN_NAME: 'feishu-cli{{if eq OS "windows"}}.exe{{end}}'
 
   # 镜像仓库地址。替换为你自己的 registry/namespace。
-  IMAGE_REPO: 'registry.example.com/feishu-cli'
+  IMAGE_REPO: 'msc-prd-ci-harbor.was.ink/digital-infra-ci-prd'
 
 tasks:
   build:
