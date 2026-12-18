@@ -1,11 +1,11 @@
 # feishu-cli MCP Server — Service
 #
-# 在集群内暴露 SSE 端点。MCP 客户端（或调用它的应用）通过该 Service 访问：
-#   http://feishu-cli-mcp.<namespace>.svc.cluster.local:8080/sse
+# 在集群内暴露 Streamable HTTP 端点。MCP 客户端（或调用它的应用）通过该 Service 访问：
+#   http://feishu-cli-mcp.<namespace>.svc.cluster.local:8080/mcp
 #
 # 如需集群外访问，二选一：
 #   - 把 type 改为 LoadBalancer / NodePort；
-#   - 或保留 ClusterIP，另建 Ingress（SSE 需要支持长连接与缓冲关闭，
+#   - 或保留 ClusterIP，另建 Ingress（建议支持流式响应并关闭缓冲，
 #     见 docs/DEPLOY.md 的「集群外暴露」章节）。
 apiVersion: v1
 kind: Service
@@ -19,7 +19,7 @@ spec:
   selector:
     app.kubernetes.io/name: feishu-cli-mcp
   ports:
-    - name: sse
+    - name: mcp
       port: 8080
-      targetPort: sse
+      targetPort: mcp
       protocol: TCP

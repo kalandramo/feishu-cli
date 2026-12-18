@@ -3,7 +3,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # feishu-cli MCP Server — 多阶段构建
 #
-# 运行形态：`mcp stream`（SSE over HTTP）。容器里不能用 stdio 形态——stdio 需要
+# 运行形态：`mcp stream`（Streamable HTTP）。容器里不能用 stdio 形态——stdio 需要
 # 客户端与进程共享标准输入输出，跨 Pod 边界无法提供。
 #
 # 为什么用 distroless/static 作为运行时基础镜像：
@@ -52,13 +52,13 @@ USER nonroot:nonroot
 
 COPY --from=builder /out/feishu-cli /usr/local/bin/feishu-cli
 
-# SSE 服务监听端口（与 Deployment 的 containerPort 保持一致）。
+# MCP HTTP 服务监听端口（与 Deployment 的 containerPort 保持一致）。
 EXPOSE 8080
 
 # 健康检查交给 k8s 的 liveness/readiness probe（TCP 探测），这里不设 HEALTHCHECK——
 # distroless 没有 shell，无法执行基于 curl/wget 的检查。
 
-# 默认以 SSE 形态启动，监听所有网卡。
+# 默认以 Streamable HTTP 形态启动，监听所有网卡。
 #
 # 注意：--auth-token 只能通过命令行 flag 传入（cobramcp 不读取环境变量），
 # 而 distroless 没有 shell、CMD 里无法做 $(VAR) 展开。因此认证 token 必须在

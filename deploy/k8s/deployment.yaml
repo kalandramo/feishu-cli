@@ -71,10 +71,10 @@ spec:
             # - name: FEISHU_BASE_URL
             #   value: "https://open.feishu.cn"
           ports:
-            - name: sse
+            - name: mcp
               containerPort: 8080
               protocol: TCP
-          # SSE 服务没有独立的 /healthz 端点，因此用 TCP 探测判断进程是否在监听。
+          # MCP HTTP 服务没有独立的 /healthz 端点，因此用 TCP 探测判断进程是否在监听。
           # 详见 docs/DEPLOY.md 的「健康检查」章节。
           livenessProbe:
             tcpSocket:

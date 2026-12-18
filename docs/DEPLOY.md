@@ -1,7 +1,7 @@
 # feishu-cli MCP Server 部署指南（Kubernetes）
 
 把 feishu-cli 作为 MCP server 部署到 Kubernetes，供集群内外的 AI 客户端
-（VSCode Copilot / Cursor / 自研 Agent）通过 SSE 接入。
+（VSCode Copilot / Cursor / 自研 Agent）通过 Streamable HTTP 接入。
 
 本文档对应**无状态部署形态**：凭证与认证 token 全部通过 Secret 环境变量注入，
 不挂载任何持久卷，可水平扩展、可滚动更新。
@@ -10,17 +10,17 @@
 
 ## 1. 部署形态与约束
 
-### 1.1 为什么必须用 SSE 而不是 stdio
+### 1.1 为什么容器部署使用 Streamable HTTP
 
 cobramcp 提供两种传输形态：
 
 | 形态 | 启动命令 | 适用场景 |
 | --- | --- | --- |
 | stdio | `feishu-cli mcp start` | 客户端与进程在同一台机器（本地编辑器直接拉起） |
-| SSE/HTTP | `feishu-cli mcp stream` | 跨进程 / 跨主机，**容器部署必须用这个** |
+| Streamable HTTP | `feishu-cli mcp stream` | 跨进程 / 跨主机，**容器部署使用这个** |
 
 stdio 依赖客户端与进程共享标准输入输出，跨 Pod 边界无法提供，因此容器里固定用
-`mcp stream`。
+`mcp stream`，客户端连接到 `/mcp` 端点。
 
 ### 1.2 配置与凭证从哪来（关键）
 
@@ -38,16 +38,23 @@ feishu-cli 的配置目录**硬编码在 `$HOME/.feishu-cli`**（见
 优先级链（见 `internal/config/config.go`）：命令行 flag > 环境变量 > 配置文件。
 
 > **局限**：本形态不支持 `auth login` 的持久化 User Token（那需要写
-> `~/.feishu-cli/token.json`）。当前 MCP 暴露的是**知识库（wiki）能力**，走
-> tenant token，`FEISHU_APP_ID/SECRET` 即可满足。若将来需要 User Token 类能力
-> （mail / vc / minutes 等），改用带 PVC 的部署形态，或通过
-> `FEISHU_USER_ACCESS_TOKEN` 注入预生成的 token（会过期，不能自动刷新）。
+> `~/.feishu-cli/token.json`）。需要 User Token 的工具可通过
+> `FEISHU_USER_ACCESS_TOKEN` 注入预生成的 token，但它会过期且不能自动刷新；
+> 以此方式运行时，所有调用都共享该 User Token 对应的用户身份。若要让多个调用者
+> 以各自身份执行，需要实现调用者身份认证与逐用户 Token 映射，不能共用单一环境变量。
 
 ### 1.3 暴露的命令面
 
-MCP 工具列表由 `cmd/mcp.go` 的 `mcpAllowedGroups` 白名单控制，当前仅开放
-**wiki（知识库）**命令组，共 19 个工具。其余 400+ 命令默认不可见。要扩展能力时
-在 `mcpAllowedGroups` 追加命令组名并重新构建镜像。
+MCP 工具列表由 `cmd/mcp.go` 的命令选择器控制。当前会暴露可执行的业务命令，
+排除 `auth`、`config`、`doctor`、`mcp`、`profile` 等本机配置或递归启动命令；
+凭证和本机覆盖参数也不会出现在工具 schema 中。构建后可用下面的命令核对实际工具数：
+
+```bash
+feishu-cli mcp tools && jq 'length' mcp-tools.json
+```
+
+需要收窄暴露面时，应在 `cmd/mcp.go` 的选择器中增加明确的命令或命令组过滤，
+并重新评估其中是否包含写入或破坏性操作。
 
 ---
 
@@ -61,7 +68,7 @@ MCP 工具列表由 `cmd/mcp.go` 的 `mcpAllowedGroups` 白名单控制，当前
 docker build -t feishu-cli-mcp:latest .
 ```
 
-多阶段构建：builder 阶段用 `golang:1.27.1` 编译静态二进制，runtime 阶段用
+多阶段构建：builder 阶段用 `golang:1.27.5` 编译静态二进制，runtime 阶段用
 `gcr.io/distroless/static-debian12:nonroot`——不含 shell 与包管理器，攻击面最小。
 
 注入版本号：
@@ -137,7 +144,7 @@ Deployment 的关键设计：
   （不是 shell 展开），无 shell 镜像同样可用。
 - **`readOnlyRootFilesystem: true`**：容器根文件系统只读。feishu-cli 在无配置
   文件时不写盘，因此该约束成立。
-- **TCP 探测**：SSE 服务没有独立的 `/healthz` 端点，用 TCP 探测判断进程是否在
+- **TCP 探测**：MCP HTTP 服务没有独立的 `/healthz` 端点，用 TCP 探测判断进程是否在
   监听（详见第 6 节）。
 
 ---
@@ -153,38 +160,42 @@ kubectl port-forward svc/feishu-cli-mcp 8080:8080
 ### 5.2 验证认证生效
 
 ```bash
-# 不带 token → 期望 401
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/sse
+# Streamable HTTP 使用同一个 /mcp 端点收发 JSON-RPC。
+INIT='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"curl-check","version":"1.0"}}}'
 
-# 带正确 token → 期望 200（SSE 流会挂住，用 --max-time 限制）
-curl -s -o /dev/null -w "%{http_code}\n" --max-time 3 \
-  -H "Authorization: Bearer <你的 MCP_AUTH_TOKEN>" \
-  http://127.0.0.1:8080/sse
+# 不带 token → 期望 401
+curl -s -o /dev/null -w "%{http_code}\n" \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  --data "$INIT" http://127.0.0.1:8080/mcp
+
+# 带正确 token → 期望 200，返回 initialize 响应
+curl -s -w "\nHTTP %{http_code}\n" \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'Authorization: Bearer <你的 MCP_AUTH_TOKEN>' \
+  --data "$INIT" http://127.0.0.1:8080/mcp
 ```
 
 ### 5.3 验证工具列表
 
-用任意 MCP 客户端，或手工走一次 JSON-RPC（stdio 本地调试更方便）：
+用任意支持 Streamable HTTP 的 MCP 客户端，或运行下面的命令查看工具列表：
 
 ```bash
 # 本地二进制直接验证工具面（不经网络）
 feishu-cli mcp tools && cat mcp-tools.json | jq 'length'
-# 期望输出 19（当前 wiki 白名单的工具数）
+# 当前源码构建的工具数以实际输出为准；MCP 工具由命令选择器筛选。
 ```
 
 ---
 
 ## 6. 健康检查说明
 
-SSE 服务由 mcp-go 提供 `/sse`（事件流）与 `/message`（消息投递）两个端点，**没有
-独立的健康检查端点**。且这两个端点都被认证中间件包裹——不带 token 访问 `/sse`
-会返回 401，而非 200。
+Streamable HTTP 在 `/mcp` 提供统一的 MCP 端点，**没有独立的健康检查端点**。
+端点受认证中间件保护；健康探测不应发送未经认证的 MCP 请求。
 
-因此 liveness/readiness probe 用 **TCP 探测**（`tcpSocket.port: 8080`），它只判断
+因此 liveness/readiness probe 使用 TCP 探测（`tcpSocket.port: 8080`），它只判断
 端口是否在监听，不经过认证层，语义正确。
 
-> 不要改用 `httpGet: /sse` 做 probe——SSE 是长连接、永不结束，且需要认证，会导致
-> probe 判定异常。
+> 不要用 MCP 业务端点作为 `httpGet` probe：它需要认证且不是健康检查接口。
 
 ---
 
@@ -195,14 +206,14 @@ SSE 服务由 mcp-go 提供 `/sse`（事件流）与 `/message`（消息投递�
 MCP 客户端配置指向：
 
 ```
-http://feishu-cli-mcp.<namespace>.svc.cluster.local:8080/sse
+http://feishu-cli-mcp.<namespace>.svc.cluster.local:8080/mcp
 Authorization: Bearer <MCP_AUTH_TOKEN>
 ```
 
 ### 7.2 集群外暴露
 
 - **简单**：把 Service 的 `type` 改为 `LoadBalancer` 或 `NodePort`。
-- **Ingress**：SSE 需要长连接，务必在 Ingress 上关闭响应缓冲、放宽超时，例如
+- **Ingress**：Streamable HTTP 可能使用流式响应，建议在 Ingress 上关闭响应缓冲、放宽超时，例如
   Nginx Ingress：
 
   ```yaml
@@ -213,7 +224,7 @@ Authorization: Bearer <MCP_AUTH_TOKEN>
       nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
   ```
 
-  并确保把 `/sse` 与 `/message` 路径都路由到本 Service。
+  并确保 `/mcp` 路径完整转发到本 Service。
 
 > 集群外暴露时，`--auth-token` 是唯一防线（传输层建议再套 TLS）。不要省略。
 
@@ -230,16 +241,14 @@ jsonpath='{.data}'`，确认 `FEISHU_APP_ID` / `FEISHU_APP_SECRET` 存在。
 `MCP_AUTH_TOKEN` 不一致。
 
 **工具列表为空**
-`mcpAllowedGroups` 白名单未包含目标命令组，或镜像构建的是旧版本代码。
+检查 `cmd/mcp.go` 的命令选择器和镜像版本，确认目标业务命令可执行且未被排除。
 
-**想扩展能力到其他命令组**
-编辑 `cmd/mcp.go` 的 `mcpAllowedGroups` 追加组名（如 `"doc"`、`"sheet"`），重新
-构建镜像。注意追加后要重新评估该组是否含破坏性命令（如 `doc` 组无删除，但
-`bitable` 组有记录删除）。
+**调整 MCP 暴露能力**
+调整 `cmd/mcp.go` 中的命令选择器并重新构建镜像。扩展前要评估新增命令是否会执行写入或破坏性操作。
 
-**需要 User Token 类能力（mail / vc / minutes）**
-本无状态形态不支持。改用带 PVC 的部署形态（把 `~/.feishu-cli` 挂到持久卷），
-或注入 `FEISHU_USER_ACCESS_TOKEN`（会过期，不能自动刷新）。
+**需要 User Token 类能力（审批 / mail / vc / minutes）**
+无状态形态可以注入 `FEISHU_USER_ACCESS_TOKEN`，但 Token 会过期且不能自动刷新；
+所有请求也会以同一个用户身份执行。多用户场景应实现每个调用者各自的授权和 Token 管理。
 
 ---
 
@@ -252,4 +261,4 @@ jsonpath='{.data}'`，确认 `FEISHU_APP_ID` / `FEISHU_APP_SECRET` 存在。
 | `deploy/k8s/secret.example.yaml` | Secret 模板（占位值） |
 | `deploy/k8s/deployment.yaml` | Deployment（无状态，env 注入凭证与 token） |
 | `deploy/k8s/service.yaml` | ClusterIP Service |
-| `cmd/mcp.go` | MCP 暴露策略（白名单 `mcpAllowedGroups`） |
+| `cmd/mcp.go` | MCP 暴露策略（命令选择器） |
