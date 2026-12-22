@@ -22,7 +22,7 @@ compatibility: Requires a connected feishu-cli MCP server exposing document and 
 
 ## MCP 调用约定
 
-本 Skill 只有说明文件，不需要安装客户端 CLI、Go、Python、Node、jq、虚拟环境或 npm 依赖，也不要求 Agent 沙箱能访问 GitHub 或飞书 API。客户端只需由宿主连接 MCP endpoint 并提供工具；MCP 服务端负责运行 CLI、访问飞书和配置应用/用户凭证。不要为安装本 Skill 声明客户端必填的 FEISHU_APP_ID、FEISHU_APP_SECRET、FEISHU_USER_ACCESS_TOKEN 或 FEISHU_OWNER_EMAIL，也不要让用户把这些凭证填进聊天。
+安装本 Skill 不需要客户端 CLI、Go、Python、Node、jq、虚拟环境或 npm 依赖，也不要求 Agent 沙箱能访问 GitHub 或飞书 API；但执行工作流必须由宿主连接 MCP endpoint 并提供所需工具。未连接时，这是宿主运行配置缺失，不是待安装的本地依赖。MCP 服务端负责运行 CLI、访问飞书和配置应用/用户凭证。不要为安装本 Skill 声明客户端必填的 FEISHU_APP_ID、FEISHU_APP_SECRET、FEISHU_USER_ACCESS_TOKEN 或 FEISHU_OWNER_EMAIL，也不要让用户把这些凭证填进聊天。
 
 先查看宿主提供的 Feishu MCP 工具目录和输入 schema（支持延迟发现时，按文档操作关键词查找）。没有连接或需要的工具未暴露时，报告具体缺少的 MCP 能力，不安装 CLI、不自动回退 shell 或直接访问飞书 API。
 
