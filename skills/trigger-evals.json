@@ -398,5 +398,45 @@
     "query": "按 meeting_id 查询飞书会议机器人事件并保存原始 JSON。",
     "expected_skill": "feishu-cli-meetings",
     "expected_workflow": "vc"
+  },
+  {
+    "query": "使用已连接的 feishu-cli MCP，先查大文档大纲再读取“风险”章节，不要调用本地命令。",
+    "expected_skill": "feishu-docs-mcp",
+    "expected_workflow": "read"
+  },
+  {
+    "query": "通过 Feishu MCP 查看 wiki 链接指向的对象类型，再读取正文并总结。",
+    "expected_skill": "feishu-docs-mcp",
+    "expected_workflow": "read"
+  },
+  {
+    "query": "调用飞书 MCP，只读取 Sheet 的 A1:D20，找出其中最高的三笔金额。",
+    "expected_skill": "feishu-docs-mcp",
+    "expected_workflow": "read"
+  },
+  {
+    "query": "通过已连接 MCP 新建飞书周报文档，拿到真实 document_id 后用 inline markdown 写入正文。",
+    "expected_skill": "feishu-docs-mcp",
+    "expected_workflow": "write"
+  },
+  {
+    "query": "从 Feishu MCP 工具 schema 确认能否把本地 Markdown 导入成 Docx 并把 Mermaid 转画板；别猜未声明字段。",
+    "expected_skill": "feishu-docs-mcp",
+    "expected_workflow": "import"
+  },
+  {
+    "query": "用 feishu-cli MCP 导出 Docx Markdown 并把正文发在当前回复中，不要写到远端路径。",
+    "expected_skill": "feishu-docs-mcp",
+    "expected_workflow": "export"
+  },
+  {
+    "query": "通过已连接飞书 MCP 原样创建云盘 plan.md，直接传 Markdown 文本并返回 file_token。",
+    "expected_skill": "feishu-docs-mcp",
+    "expected_workflow": "markdown"
+  },
+  {
+    "query": "用 MCP 比较飞书云端 Markdown 与 Agent 工作区 current.md；先确认远端服务能否看到这个本地文件。",
+    "expected_skill": "feishu-docs-mcp",
+    "expected_workflow": "markdown"
   }
 ]

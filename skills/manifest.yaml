@@ -9,7 +9,8 @@
     "feishu-cli-visual",
     "feishu-cli-work",
     "feishu-cli-mail",
-    "feishu-cli-meetings"
+    "feishu-cli-meetings",
+    "feishu-docs-mcp"
   ],
   "excluded_command_prefixes": [
     ["completion"],
@@ -21,7 +22,12 @@
   ],
   "non_command_workflows": [
     {"skill": "feishu-cli-messaging", "workflow": "card"},
-    {"skill": "feishu-cli-visual", "workflow": "dataviz"}
+    {"skill": "feishu-cli-visual", "workflow": "dataviz"},
+    {"skill": "feishu-docs-mcp", "workflow": "read"},
+    {"skill": "feishu-docs-mcp", "workflow": "write"},
+    {"skill": "feishu-docs-mcp", "workflow": "import"},
+    {"skill": "feishu-docs-mcp", "workflow": "export"},
+    {"skill": "feishu-docs-mcp", "workflow": "markdown"}
   ],
   "legacy_skill_mappings": [
     {"legacy_skill": "feishu-cli-api", "skill": "feishu-cli-platform", "workflow": "api"},

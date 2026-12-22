@@ -303,13 +303,14 @@ feishu-cli okr cycle {list|detail} ... ; feishu-cli okr progress {list|get|creat
 
 ## Claude Code 技能
 
-位于 `skills/` 目录，当前 9 个领域 Skill。每个 Skill 在 `references/workflows/` 下按需加载子工作流；README 的“AI 技能集成”章节是对外安装清单。
+位于 `skills/` 目录，包含 9 个 CLI 领域 Skill，以及一个只面向已连接 MCP 服务的文档入口 `feishu-docs-mcp`。每个 Skill 在 `references/workflows/` 下按需加载子工作流；README 的“AI 技能集成”章节是对外安装清单。
 
 ### 新建与拆分原则
 
 Agent 为本项目增加能力时，默认扩展现有领域 Skill，不新建顶层 Skill。顶层 Skill 会常驻
-Agent 的路由上下文；按功能点持续拆分会增加触发冲突和维护成本，因此应把当前 9 个领域
-作为稳定边界，并控制总量。
+Agent 的路由上下文；按功能点持续拆分会增加触发冲突和维护成本，因此应把当前 9 个业务领域
+作为稳定边界，并控制总量。`feishu-docs-mcp` 是用户明确要求的传输适配入口：它不能调用本机
+CLI，必须通过 MCP 工具目录与 schema 工作，并受服务端文件可见性和共享身份约束；不是新增业务领域。
 
 1. 新建前先判断能力能否归入现有领域；可以复用时，在对应 Skill 的
    `references/workflows/<workflow>/` 中增加子工作流，并按需添加 references、scripts 或 assets。
@@ -328,6 +329,7 @@ Agent 的路由上下文；按功能点持续拆分会增加触发冲突和维�
 |------|------|
 | 平台基础 | `feishu-cli-platform`：auth/config/profile/doctor/api/schema/search/user/dept |
 | 文档核心 | `feishu-cli-docs`：read/write/import/export/markdown |
+| 文档 MCP 适配 | `feishu-docs-mcp`：read/write/import/export/markdown（只通过 MCP） |
 | 云盘与权限 | `feishu-cli-storage`：drive/file/media/wiki/comment/perm |
 | 消息协作 | `feishu-cli-messaging`：msg/chat/card/event |
 | 数据与表格 | `feishu-cli-data`：sheet/bitable |

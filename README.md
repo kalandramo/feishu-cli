@@ -31,7 +31,7 @@
 
 feishu-cli 是一个功能完整的飞书开放平台命令行工具。它将飞书文档、知识库、电子表格、消息、日历、任务等操作封装为简洁的命令行接口，**核心能力是 Markdown ↔ 飞书文档双向无损转换**。
 
-除了传统的 CLI 用法，feishu-cli 还为 [Claude Code](https://claude.ai/claude-code) 等 AI 编程助手提供了 **9 个开箱即用的领域技能（Skill）**，让 AI Agent 能够直接创建文档、发送消息、管理权限——无需任何额外配置。
+除了传统的 CLI 用法，feishu-cli 还为 [Claude Code](https://claude.ai/claude-code) 等 AI 编程助手提供了 **9 个领域 Skill**，并提供一个面向 MCP 服务的文档 Skill。CLI Skill 可直接驱动命令；MCP 版文档 Skill 需要先连接 MCP endpoint。
 
 > **注意**：feishu-cli 主要面向 AI Agent（如 Claude Code）使用，通过技能文件让 AI 直接操控飞书。虽然人类也可以直接使用命令行，但大多数场景下建议通过 AI Agent 调用，体验更佳。
 
@@ -41,7 +41,7 @@ feishu-cli 是一个功能完整的飞书开放平台命令行工具。它将飞
 - **图表原生渲染** — Mermaid（8 种图表类型）和 PlantUML 自动转换为飞书画板，不是截图，是可编辑的矢量图
 - **大规模文档处理** — 三阶段并发管道架构，实测 10,000+ 行 / 127 个图表 / 170+ 个表格一次导入
 - **P2P 私聊原生可读** — `msg history --user-email` 一条命令打通「搜用户 → 反查 p2p chat_id → 读消息」，输出自动带 `sender_names` 映射，AI Agent 直接拿结构化带名消息流，无需额外查群成员
-- **AI Agent 原生** — 9 个领域技能覆盖飞书全功能（503 个命令全部归属），AI 助手即装即用
+- **AI Agent 原生** — 9 个领域 Skill 覆盖 CLI 的 503 个命令；MCP 文档 Skill 单独适配远端工具调用
 - **为脚本与 Agent 设计的健壮性** — 错拼命令/flag 报错并给拼写建议（绝不静默成功）、写操作 `--dry-run`、幂等键防重发、统一 `--jq`/`--format` 结构化输出
 - **一个工具覆盖全平台** — 文档、知识库、表格、多维表格、消息、邮箱、日历、任务、考勤、OKR、视频会议、妙记、云盘、权限、画板、Slides、事件、Schema、Profile、健康检查
 
@@ -1057,12 +1057,13 @@ feishu-cli auth token --as user                                              # �
 
 ## AI 技能集成
 
-`skills/` 目录包含 **9 个领域 Skill**。每个领域 Skill 在 `references/workflows/` 下按需加载细粒度工作流，减少常驻上下文，同时覆盖完整 CLI 能力。
+`skills/` 目录包含 **9 个 CLI 领域 Skill**，以及面向已连接 `feishu-cli` MCP 服务的 `feishu-docs-mcp`。MCP 版只负责文档域，不要求客户端安装 CLI；其工具身份、文件路径和输出行为由服务端决定。每个 Skill 在 `references/workflows/` 下按需加载细粒度工作流。
 
 | 技能 | 功能 | 触发示例 |
 |------|------|---------|
 | `feishu-cli-platform` | 认证、配置、Profile、doctor、API/schema、搜索、通讯录 | "登录飞书"、"查这个 API 参数" |
 | `feishu-cli-docs` | 文档读取/编辑、Markdown 导入、导出、原生 `.md` CRUD | "把这个 md 导入飞书" |
+| `feishu-docs-mcp` | 通过 MCP 读取/编辑文档、导出内容和管理原生 `.md`；不调用本机 CLI | "用已连接的 Feishu MCP 替换文档风险章节" |
 | `feishu-cli-storage` | Drive、file/media、wiki、评论和权限 | "上传文件并给同事权限" |
 | `feishu-cli-messaging` | 消息发送、聊天历史、群管理、卡片和事件订阅 | "做张卡片发到群里" |
 | `feishu-cli-data` | Sheet 与 Bitable/Base 全功能 | "给表格加下拉框" |
@@ -1072,7 +1073,8 @@ feishu-cli auth token --as user                                              # �
 | `feishu-cli-meetings` | 视频会议、妙记、录制、逐字稿和会议机器人 | "下载会议纪要" |
 
 Skill 入口使用 Agent Skills 标准 frontmatter；按需加载的工作流和脚本随目录一起分发。
-本版本技能与 `feishu-cli v1.41.0+` 配套使用；聊天导出脚本需要 Python 3.10+，
+9 个 CLI 领域 Skill 与 `feishu-cli v1.41.0+` 配套使用；`feishu-docs-mcp` 只需宿主连接 MCP 服务，
+不依赖客户端 Go、Python、Node 或 jq。聊天导出脚本需要 Python 3.10+，
 可视化工作流按需使用 Node.js、whiteboard-cli 或 agent-browser，具体依赖见对应入口的 `compatibility`。
 各宿主对工具授权字段的解释可能不同，不能把 `allowed-tools` 当作跨宿主的执行保证。
 

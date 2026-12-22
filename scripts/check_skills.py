@@ -323,7 +323,8 @@ def check_trigger_evals(
                 continue
             actual_mappings.append((legacy_skill, target[0], target[1]))
 
-    if len(trigger_items) != 72 or any(count != 8 for count in positive_counts.values()):
+    expected_positive_total = 8 * len(positive_counts)
+    if len(trigger_items) != expected_positive_total or any(count != 8 for count in positive_counts.values()):
         fail(f"触发路由评测必须为每个领域提供 8 个正例: {positive_counts}", errors)
 
     actual_mapping_set = set(actual_mappings)
@@ -498,7 +499,7 @@ def main() -> int:
 
     print(
         f"Skill 结构检查通过: {len(expected)} 个顶层 Skill（真实 YAML 解析），{len(declared_workflows)} 个工作流均有评测，"
-        f"29 个 legacy Skill 迁移映射完整，9 组触发评测各含 8 正例/8 近邻负例，"
+        f"29 个 legacy Skill 迁移映射完整，{len(expected)} 组触发评测各含 8 正例/8 近邻负例，"
         f"{covered} 个可执行业务命令全部唯一归属。"
     )
     print(f"Skill 命令示例契约通过: {example_counts['checked']} 条长参数检查，{example_counts['skipped']} 条模板跳过（{example_counts['skip_reasons']}）。")

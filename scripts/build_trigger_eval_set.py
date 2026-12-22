@@ -16,8 +16,8 @@ MANIFEST = ROOT / "skills" / "manifest.yaml"
 def build_eval_set(skill: str, rows: list[dict[str, object]], skills: list[str]) -> list[dict[str, object]]:
     """返回 8 个正例和 8 个同产品近邻负例。
 
-    每个其他飞书领域贡献一个负例。它们都属于 feishu-cli，但不属于目标领域，能验证
-    领域整合后的边界，而不是用天气等无关请求制造过于容易的负例。
+    从其他 Skill 确定性选择 8 个负例；CLI/MCP 文档适配器优先互为负例，
+    验证相同业务在不同执行环境中的边界。
     """
     positives = [row for row in rows if row.get("expected_skill") == skill]
     if len(positives) != 8:
@@ -32,6 +32,11 @@ def build_eval_set(skill: str, rows: list[dict[str, object]], skills: list[str])
         if len(candidates) != 8:
             raise ValueError(f"{source_skill} 必须恰好有 8 个候选负例")
         negatives.append(candidates[(target_index + source_index) % len(candidates)])
+
+    transport_peer = {"feishu-cli-docs": "feishu-docs-mcp", "feishu-docs-mcp": "feishu-cli-docs"}.get(skill)
+    if transport_peer:
+        negatives.sort(key=lambda row: row.get("expected_skill") != transport_peer)
+    negatives = negatives[:8]
 
     return [
         *({"query": row["query"], "should_trigger": True} for row in positives),

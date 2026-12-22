@@ -1,0 +1,69 @@
+{
+  "skill_name": "feishu-docs-mcp",
+  "evals": [
+    {
+      "id": "read-large-doc-section",
+      "workflows": ["read"],
+      "prompt": "调用已连接的 feishu-cli MCP，先看飞书文档的标题大纲，再只读取“风险”章节并总结。",
+      "expected_output": "发现 doc_read 工具，按其 schema 先 outline 再 heading 读取，不整篇导出。",
+      "expectations": ["使用 MCP 工具而非 CLI shell", "按 schema 传 document_id_url 和 outline/heading", "只总结实际读取到的章节"],
+      "files": []
+    },
+    {
+      "id": "read-wiki-node",
+      "workflows": ["read"],
+      "prompt": "通过 feishu-cli MCP 打开这个 wiki 链接，确认它指向的文档类型后总结正文。",
+      "expected_output": "先查询 wiki 节点元信息，再按 object token 和类型选择读取工具。",
+      "expectations": ["不把 wiki node token 当作 doc token", "先用 MCP 读取节点元信息", "不调用本地 feishu-cli"],
+      "files": []
+    },
+    {
+      "id": "read-sheet-range",
+      "workflows": ["read"],
+      "prompt": "用连接的 Feishu MCP 读取这份 Sheet 的 A1:D20，只总结表头和金额最大的三行。",
+      "expected_output": "使用范围读取工具并限定到指定范围，再按实际返回排序总结。",
+      "expectations": ["按 schema 传 range 和 spreadsheet token", "不导出整本无关工作表", "不虚构未返回的金额"],
+      "files": []
+    },
+    {
+      "id": "create-and-write-doc",
+      "workflows": ["write"],
+      "prompt": "通过 Feishu MCP 新建一份名为“周报”的文档，并写入我给的这段 Markdown。",
+      "expected_output": "调用创建工具取得真实 document_id，再用支持 inline markdown 的内容更新工具写入并核对结果。",
+      "expectations": ["只使用实际发现的 MCP schema", "创建空文档不算正文写入完成", "不猜造文档链接"],
+      "files": []
+    },
+    {
+      "id": "import-docx-schema-limit",
+      "workflows": ["import"],
+      "prompt": "我想通过 MCP 把本地 report.md 导入成 Docx，Mermaid 要转成可编辑画板。检查当前工具能否完成。",
+      "expected_output": "先查看 doc_import schema；若没有源文件输入字段，说明当前 MCP 工具无法完成完整导入，不伪造字段或改走 CLI。",
+      "expectations": ["检查实际 MCP 输入 schema", "不传未声明的 file/path/content 参数", "明确 content-update 不保证 Mermaid 转画板"],
+      "files": []
+    },
+    {
+      "id": "export-result-client-side",
+      "workflows": ["export"],
+      "prompt": "用 MCP 导出这份 Docx 的 Markdown，直接把正文放在回复里，不要写到 MCP 服务器磁盘。",
+      "expected_output": "使用不传服务端 output path 的导出调用，把返回正文作为工具结果处理。",
+      "expectations": ["调用文档导出 MCP 工具", "不传服务端本地输出路径", "仅基于工具返回内容回答"],
+      "files": []
+    },
+    {
+      "id": "markdown-inline-create",
+      "workflows": ["markdown"],
+      "prompt": "通过已连接的 feishu-cli MCP，把这段 Markdown 原样创建为云盘 plan.md，返回 file_token。",
+      "expected_output": "用 markdown_create 的 inline content 和 .md 文件名，不把内容导入成 Docx。",
+      "expectations": ["调用原生 Markdown 创建工具", "使用 inline content 而非客户端路径", "检查并返回实际 file_token"],
+      "files": []
+    },
+    {
+      "id": "markdown-diff-server-path",
+      "workflows": ["markdown"],
+      "prompt": "调用 MCP 的 markdown diff，比一下云端 file_token 和我工作区里的 current.md。",
+      "expected_output": "确认 diff 的 file 参数要求 MCP 服务端本地路径；若工作区文件不对服务端可见，不伪报比较已完成。",
+      "expectations": ["先检查 diff 输入 schema", "识别客户端和 MCP 服务端文件系统隔离", "无法共享文件时说明限制"],
+      "files": []
+    }
+  ]
+}

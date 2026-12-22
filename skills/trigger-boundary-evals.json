@@ -52,6 +52,20 @@
     "reason": "Bot读取不要求个人登录"
   },
   {
+    "query": "请直接运行 feishu-cli doc read，从本地 CLI 读取这份飞书文档的大纲。",
+    "expected_skills": [
+      "feishu-cli-docs"
+    ],
+    "reason": "明确使用本地 CLI 时不触发 MCP 适配入口"
+  },
+  {
+    "query": "通过当前已连接的 feishu-cli MCP 读取这份飞书文档的大纲，不要启动本地二进制。",
+    "expected_skills": [
+      "feishu-docs-mcp"
+    ],
+    "reason": "明确 MCP 传输时使用 MCP 专用文档入口"
+  },
+  {
     "query": "请预览一封飞书邮件：收件人 user@example.com，主题发布检查，正文确认，先存草稿不要发送。",
     "expected_skills": [
       "feishu-cli-mail"
