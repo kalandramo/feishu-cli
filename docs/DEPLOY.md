@@ -35,6 +35,7 @@ feishu-cli 的配置目录**硬编码在 `$HOME/.feishu-cli`**（见
 | `FEISHU_APP_SECRET` | 飞书应用 app_secret | 是 |
 | `MCP_AUTH_TOKEN` | MCP 客户端静态 Bearer token | 生产必需 |
 | `FEISHU_WIKI_SPACE_ID` | 限制 MCP 创建文档资源的目标知识空间；不填则不启用 | 否 |
+| `FEISHU_WIKI_PARENT_NODE_TOKEN` | 固定新建 Wiki 文档的父节点 token；不填则不限制父节点 | 否 |
 
 优先级链（见 `internal/config/config.go`）：命令行 flag > 环境变量 > 配置文件。
 
@@ -42,6 +43,9 @@ feishu-cli 的配置目录**硬编码在 `$HOME/.feishu-cli`**（见
 
 MCP 默认只暴露 Docx、原生 Markdown 工具，Wiki 文档节点的创建/读取，以及 Sheet 的读取、单元格写入和追加工具。不会暴露应用管理或 Wiki 空间创建/删除；Wiki 文档节点创建受 `FEISHU_WIKI_SPACE_ID` 约束（如已配置），新增命令必须在 `cmd/mcp.go` 的 allowlist 中显式批准。
 在容器 `env` 中配置 `FEISHU_WIKI_SPACE_ID` 后，`wiki create` 会使用该既有空间；调用方传入其他空间 ID 时会被拒绝。
+同时配置 `FEISHU_WIKI_PARENT_NODE_TOKEN` 后，新文档会创建在该既有节点下：省略 `parent-node` 时自动填入固定值，传入相同 token 允许，传入其他 token 在请求飞书前拒绝。值为 Wiki 链接中 `/wiki/` 后的节点 token，不是文档对象 token；该节点须属于目标空间，应用须有创建权限。
+
+配置空间或父节点任一限制时，MCP 都会隐藏可绕过创建位置的其他资源创建工具。这只约束新资源创建位置，不限制已有文档的读取和正文编辑。建议同时配置空间与父节点；需构建包含此功能的新镜像并更新 Deployment 后生效。
 
 构建后用 `feishu-cli mcp tools` 检查工具列表，确认没有 `apps`、`wiki space-create`、`wiki delete-space`、`sheet create` 等工具。飞书应用自身的开放平台权限仍需按最小权限原则配置。
 

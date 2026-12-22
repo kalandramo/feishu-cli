@@ -33,3 +33,25 @@ func TestResolveWikiTargetSpaceID(t *testing.T) {
 		}
 	})
 }
+
+func TestResolveWikiTargetParentNode(t *testing.T) {
+	tests := []struct {
+		name, configured, requested, want string
+		wantErr                           bool
+	}{
+		{name: "未配置时允许根目录"},
+		{name: "未配置时保留请求节点", requested: "wik-requested", want: "wik-requested"},
+		{name: "省略时自动使用固定节点", configured: " wik-fixed ", want: "wik-fixed"},
+		{name: "允许请求相同节点", configured: "wik-fixed", requested: " wik-fixed ", want: "wik-fixed"},
+		{name: "拒绝其他节点", configured: "wik-fixed", requested: "wik-other", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv(wikiTargetParentNodeEnv, tt.configured)
+			got, err := resolveWikiTargetParentNode(tt.requested)
+			if (err != nil) != tt.wantErr || got != tt.want {
+				t.Fatalf("resolveWikiTargetParentNode() = (%q, %v), want (%q, error=%v)", got, err, tt.want, tt.wantErr)
+			}
+		})
+	}
+}

@@ -9,6 +9,7 @@ import (
 )
 
 const wikiTargetSpaceIDEnv = "FEISHU_WIKI_SPACE_ID"
+const wikiTargetParentNodeEnv = "FEISHU_WIKI_PARENT_NODE_TOKEN"
 
 // configuredWikiTargetSpaceID returns the Wiki space enforced by the MCP
 // deployment. An empty value leaves the normal CLI/MCP behavior unchanged.
@@ -29,6 +30,24 @@ func resolveWikiTargetSpaceID(requested string) (string, error) {
 	}
 	if requested != "" && requested != configured {
 		return "", fmt.Errorf("目标知识空间受 %s 限制，不能指定其它 space_id", wikiTargetSpaceIDEnv)
+	}
+	return configured, nil
+}
+
+// configuredWikiTargetParentNode 返回服务端固定的 Wiki 父节点，空值表示不限制。
+func configuredWikiTargetParentNode() string {
+	return strings.TrimSpace(os.Getenv(wikiTargetParentNodeEnv))
+}
+
+// resolveWikiTargetParentNode 自动补入固定父节点，并拒绝改写创建位置。
+func resolveWikiTargetParentNode(requested string) (string, error) {
+	requested = strings.TrimSpace(requested)
+	configured := configuredWikiTargetParentNode()
+	if configured == "" {
+		return requested, nil
+	}
+	if requested != "" && requested != configured {
+		return "", fmt.Errorf("目标父节点受 %s 限制，不能指定其它 parent-node", wikiTargetParentNodeEnv)
 	}
 	return configured, nil
 }
@@ -64,7 +83,7 @@ var mcpWikiResourceCreationVerbs = map[string]struct{}{
 }
 
 func mcpWikiSpacePolicyAllows(cmd *cobra.Command) bool {
-	if configuredWikiTargetSpaceID() == "" {
+	if configuredWikiTargetSpaceID() == "" && configuredWikiTargetParentNode() == "" {
 		return true
 	}
 	parts := strings.Fields(cmd.CommandPath())

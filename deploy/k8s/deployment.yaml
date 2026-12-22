@@ -70,6 +70,10 @@ spec:
             # 并从 MCP 工具列表隐藏可绕过目标的云盘创建、导入、上传、同步、移动、复制和通用 API 工具。
             # - name: FEISHU_WIKI_SPACE_ID
             #   value: "在此填写目标知识空间 ID"
+            # 可选：固定在既有 Wiki 父节点下创建文档，建议与空间 ID 同时配置。
+            # 省略 parent-node 时自动填入该值；指定其他节点会被拒绝。
+            # - name: FEISHU_WIKI_PARENT_NODE_TOKEN
+            #   value: "wikcn_xxx"
             # 可选：私有化部署 / 自定义飞书域名时设置。
             # 默认只允许官方 HTTPS 域名；自定义 host 还需 FEISHU_ALLOW_CUSTOM_BASE_URL=1。
             # - name: FEISHU_BASE_URL

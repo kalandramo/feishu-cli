@@ -18,6 +18,7 @@ func initCreateWikiNodeTestConfig(t *testing.T, baseURL string) {
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 	t.Setenv(wikiTargetSpaceIDEnv, "")
+	t.Setenv(wikiTargetParentNodeEnv, "")
 	t.Setenv("FEISHU_USER_ACCESS_TOKEN", "")
 	configPath := filepath.Join(t.TempDir(), "config.yaml")
 	content := fmt.Sprintf("app_id: cli_test\napp_secret: test_secret\nbase_url: %q\n", baseURL)
@@ -58,6 +59,7 @@ func TestCreateWikiNodeShortcutSendsOriginToken(t *testing.T) {
 	var gotBody struct {
 		NodeType        string `json:"node_type"`
 		OriginNodeToken string `json:"origin_node_token"`
+		ParentNodeToken string `json:"parent_node_token"`
 		Title           string `json:"title"`
 		ObjType         string `json:"obj_type"`
 	}
@@ -91,15 +93,18 @@ func TestCreateWikiNodeShortcutSendsOriginToken(t *testing.T) {
 	}))
 	defer server.Close()
 	initCreateWikiNodeTestConfig(t, server.URL)
+	t.Setenv(wikiTargetParentNodeEnv, "wikcn-fixed-parent")
 
 	_ = createWikiNodeCmd.Flags().Set("space-id", "sp-100")
 	_ = createWikiNodeCmd.Flags().Set("title", "快捷方式节点")
+	_ = createWikiNodeCmd.Flags().Set("parent-node", "")
 	_ = createWikiNodeCmd.Flags().Set("node-type", "shortcut")
 	_ = createWikiNodeCmd.Flags().Set("origin-node-token", "wikcnOrigin123")
 	_ = createWikiNodeCmd.Flags().Set("obj-type", "docx")
 	defer func() {
 		_ = createWikiNodeCmd.Flags().Set("space-id", "")
 		_ = createWikiNodeCmd.Flags().Set("title", "")
+		_ = createWikiNodeCmd.Flags().Set("parent-node", "")
 		_ = createWikiNodeCmd.Flags().Set("node-type", "origin")
 		_ = createWikiNodeCmd.Flags().Set("origin-node-token", "")
 	}()
@@ -117,5 +122,8 @@ func TestCreateWikiNodeShortcutSendsOriginToken(t *testing.T) {
 	}
 	if gotBody.OriginNodeToken != "wikcnOrigin123" {
 		t.Fatalf("请求体 origin_node_token = %q, 期望 wikcnOrigin123", gotBody.OriginNodeToken)
+	}
+	if gotBody.ParentNodeToken != "wikcn-fixed-parent" {
+		t.Fatalf("请求体 parent_node_token = %q, 期望 wikcn-fixed-parent", gotBody.ParentNodeToken)
 	}
 }

@@ -36,6 +36,7 @@ func buildMCPSelectorTree() *cobra.Command {
 
 func TestMCPSelectorOnlyExposesDocsAndReadTools(t *testing.T) {
 	t.Setenv(wikiTargetSpaceIDEnv, "")
+	t.Setenv(wikiTargetParentNodeEnv, "")
 	for _, path := range []string{"doc create", "doc content-update", "markdown create", "markdown fetch", "wiki create", "wiki get", "wiki nodes", "sheet read", "sheet write", "sheet append", "sheet export"} {
 		if !mcpCmdSelector(runnableCommandForPath(path)) {
 			t.Errorf("%q 应作为 MCP 工具暴露", path)
@@ -50,6 +51,7 @@ func TestMCPSelectorOnlyExposesDocsAndReadTools(t *testing.T) {
 
 func TestMCPSelectorEnforcesWikiSpacePolicy(t *testing.T) {
 	t.Setenv(wikiTargetSpaceIDEnv, "sp-fixed")
+	t.Setenv(wikiTargetParentNodeEnv, "")
 	for _, path := range []string{
 		"wiki create",
 		"doc read",
@@ -96,6 +98,7 @@ func TestMCPSelectorEnforcesWikiSpacePolicy(t *testing.T) {
 
 func TestMCPWikiSpacePolicyDoesNotChangeToolsWhenUnset(t *testing.T) {
 	t.Setenv(wikiTargetSpaceIDEnv, "")
+	t.Setenv(wikiTargetParentNodeEnv, "")
 	for _, path := range []string{"doc create", "wiki create", "wiki get", "markdown fetch", "sheet read", "sheet write", "sheet append"} {
 		if !mcpCmdSelector(runnableCommandForPath(path)) {
 			t.Errorf("未配置 Wiki 限制时文档命令 %q 应暴露", path)
@@ -104,6 +107,21 @@ func TestMCPWikiSpacePolicyDoesNotChangeToolsWhenUnset(t *testing.T) {
 	for _, path := range []string{"api", "apps create", "drive push", "calendar list"} {
 		if mcpCmdSelector(runnableCommandForPath(path)) {
 			t.Errorf("未配置 Wiki 限制时无关命令 %q 仍不得暴露", path)
+		}
+	}
+}
+
+func TestMCPSelectorEnforcesWikiParentNodePolicy(t *testing.T) {
+	t.Setenv(wikiTargetSpaceIDEnv, "")
+	t.Setenv(wikiTargetParentNodeEnv, "wik-fixed")
+	for _, path := range []string{"wiki create", "doc content-update", "wiki get", "sheet write"} {
+		if !mcpCmdSelector(runnableCommandForPath(path)) {
+			t.Errorf("固定父节点后 %q 应暴露", path)
+		}
+	}
+	for _, path := range []string{"doc create", "doc import", "markdown create", "drive push", "api"} {
+		if mcpCmdSelector(runnableCommandForPath(path)) {
+			t.Errorf("固定父节点后可能绕过创建位置的 %q 不得暴露", path)
 		}
 	}
 }

@@ -16,7 +16,7 @@ var createWikiNodeCmd = &cobra.Command{
 参数:
   --space-id      知识空间 ID（未配置 FEISHU_WIKI_SPACE_ID 时必填）
   --title         节点标题（必填）
-  --parent-node   父节点 Token（可选，不指定则创建在根目录）
+  --parent-node   父节点 Token（可选；配置 FEISHU_WIKI_PARENT_NODE_TOKEN 后固定使用该节点）
   --obj-type      文档类型（可选，默认 docx）
   --node-type     节点类型（可选，默认 origin）
 
@@ -53,7 +53,11 @@ var createWikiNodeCmd = &cobra.Command{
 			return err
 		}
 		title, _ := cmd.Flags().GetString("title")
-		parentNode, _ := cmd.Flags().GetString("parent-node")
+		requestedParentNode, _ := cmd.Flags().GetString("parent-node")
+		parentNode, err := resolveWikiTargetParentNode(requestedParentNode)
+		if err != nil {
+			return err
+		}
 		objType, _ := cmd.Flags().GetString("obj-type")
 		nodeType, _ := cmd.Flags().GetString("node-type")
 		originNodeToken, _ := cmd.Flags().GetString("origin-node-token")
@@ -94,7 +98,7 @@ func init() {
 	wikiCmd.AddCommand(createWikiNodeCmd)
 	createWikiNodeCmd.Flags().String("space-id", "", "知识空间 ID（受 FEISHU_WIKI_SPACE_ID 限制）")
 	createWikiNodeCmd.Flags().String("title", "", "节点标题（必填）")
-	createWikiNodeCmd.Flags().String("parent-node", "", "父节点 Token（可选）")
+	createWikiNodeCmd.Flags().String("parent-node", "", "父节点 Token（可选；受 FEISHU_WIKI_PARENT_NODE_TOKEN 限制）")
 	createWikiNodeCmd.Flags().String("obj-type", "docx", "文档类型：docx/doc/sheet/bitable（默认 docx）")
 	createWikiNodeCmd.Flags().String("node-type", "origin", "节点类型：origin/shortcut（默认 origin）")
 	createWikiNodeCmd.Flags().String("origin-node-token", "", "快捷方式指向的源节点 Token（当 --node-type=shortcut 时必填）")
