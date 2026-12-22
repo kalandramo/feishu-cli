@@ -1,6 +1,6 @@
 # 通过 MCP 导出飞书内容
 
-读取内容后导出为 Markdown 或其他文件格式。先从 MCP 工具列表识别支持的输入 token 类型、输出类型和分页行为，再按 schema 调用。
+读取内容后导出为 Markdown 或其他文件格式。按来源调用 `feishu-cli_doc_export`、`feishu-cli_wiki_export`、`feishu-cli_sheet_export` 或 `feishu-cli_doc_export-file`。
 
 ## 路由
 
@@ -30,4 +30,4 @@
 
 - Docx/wiki 导出 Markdown 可能将复杂块、嵌入表格或媒体转成简化结构；需要原始块数据时使用支持块列表/JSON 的读取工具。
 - Sheet Markdown 导出可能丢失单元格内容或格式。需要高保真时优先导出 XLSX，并核对工具结果是否提供可下载文件。
-- `download-images` 一类字段只在 schema 明确属于当前导出工具时传入；不要把文档导出的字段套到 Sheet 工具。
+- `download-images` 等可选字段只用于文档导出；不要把文档导出的字段套到 Sheet 工具。

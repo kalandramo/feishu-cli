@@ -1,11 +1,10 @@
 ---
 name: feishu-docs-mcp
 description: >-
-  通过已连接的 feishu-cli MCP 服务读取和总结飞书 Docx/wiki/sheet、创建或编辑文档正文和电子表格单元格、
+  指导使用 feishu-cli MCP 工具读取和总结飞书 Docx/wiki/sheet、创建或编辑文档正文和电子表格单元格、
   处理 Markdown 导入导出及云盘原生 .md。用户指定 MCP 调用，或当前只提供 MCP 文档工具时使用。
   直接执行本地 feishu-cli 命令时使用 feishu-cli-docs。评论、共享权限、二进制导入和文档动态组件
   不属于本 Skill。
-compatibility: Requires a connected feishu-cli MCP server exposing document, Markdown, and spreadsheet tools; no local CLI, Python, or Node installation is required.
 ---
 
 # 飞书文档（MCP）
@@ -23,13 +22,11 @@ compatibility: Requires a connected feishu-cli MCP server exposing document, Mar
 
 ## MCP 调用约定
 
-安装本 Skill 不需要客户端 CLI、Go、Python、Node、jq、虚拟环境或 npm 依赖，也不要求 Agent 沙箱能访问 GitHub 或飞书 API；但执行工作流必须由宿主连接 MCP endpoint 并提供所需工具。未连接时，这是宿主运行配置缺失，不是待安装的本地依赖。MCP 服务端负责运行 CLI、访问飞书和配置应用/用户凭证。不要为安装本 Skill 声明客户端必填的 FEISHU_APP_ID、FEISHU_APP_SECRET、FEISHU_USER_ACCESS_TOKEN 或 FEISHU_OWNER_EMAIL，也不要让用户把这些凭证填进聊天。
+本 Skill 是操作指导，不包含本地程序或安装步骤。工作流中的工具名和 JSON 字段直接按文档调用；飞书身份由 MCP 服务端配置，不在聊天中收集 FEISHU_APP_ID、FEISHU_APP_SECRET、FEISHU_USER_ACCESS_TOKEN 或 FEISHU_OWNER_EMAIL。
 
 按用户要求直接执行目标文档操作，不先搭建外围资源。用户说“创建文档”时，调用已暴露的 Docx 创建工具；如果 `doc_create` 因固定 Wiki 空间策略未暴露、而 `wiki_create` 可用，就在既有目标空间创建 Docx 节点。随后写入正文。不要调用创建应用、创建 Wiki 空间、建群、改权限或其他资源管理工具，也不要把这些当作前置步骤。只有用户明确要求创建对应资源时，才使用相应工具。创建文档遇到权限或目标位置问题时，报告具体错误或询问必要信息，不自行扩大任务范围。
 
-先查看宿主提供的 Feishu MCP 工具目录和输入 schema（支持延迟发现时，按文档操作关键词查找）。没有连接或需要的工具未暴露时，报告具体缺少的 MCP 能力，不安装 CLI、不自动回退 shell 或直接访问飞书 API。
-
-本项目生成的工具名示例为 `feishu-cli_doc_read`、`feishu-cli_doc_content-update`；宿主可能添加服务名前缀或规范化名称，以实际工具目录为准。参数是 JSON 对象，使用 schema 的原始键名和类型，不把连字符改成下划线，不传 shell 命令字符串。位置参数也会成为命名字段，例如 `document_id_url` 和 `document_id`；不能直接从 CLI 命令推断键名。
+本项目使用的工具名包括 `feishu-cli_doc_read`、`feishu-cli_doc_content-update`、`feishu-cli_wiki_create`、`feishu-cli_sheet_read`、`feishu-cli_sheet_write` 和 `feishu-cli_sheet_append`。参数是 JSON 对象，使用文档中的原始键名和类型，不把连字符改成下划线，不传 shell 命令字符串。位置参数也使用命名字段，例如 `document_id_url`、`document_id` 和 `selection-by-title`。
 
 项目 MCP 服务不暴露 `auth/config/doctor/profile` 命令及凭证参数。工具调用使用 MCP 服务进程配置的飞书身份；MCP endpoint 的 Bearer token 不等于飞书 User Token，也不能据此推断每个聊天用户有独立飞书身份。权限错误时报告工具返回的错误和所需权限线索，不索要或回显 Token。工具带 `as` 身份选项时，也只选择服务端已经配置且用户已授权的身份。
 

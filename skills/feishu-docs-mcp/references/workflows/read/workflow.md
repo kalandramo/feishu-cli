@@ -4,15 +4,15 @@
 
 ## 识别对象
 
-- `/docx/<id>` 或文档 token：普通 Docx。优先用工具 schema 支持的文档读取、块读取或 Markdown 导出能力。
+- `/docx/<id>` 或文档 token：普通 Docx。按任务调用 `feishu-cli_doc_read`、`feishu-cli_doc_get`、`feishu-cli_doc_blocks` 或 `feishu-cli_doc_export`。
 - `/wiki/<token>` 或 wiki node token：先读取节点元信息，确认 `obj_type` 和 `obj_token`，再按实际对象读取正文。Wiki node token 和文档 token 不可互换。
 - `/sheets/<token>` 或 spreadsheet token：用电子表格读取或导出能力。范围查询只取回答问题所需区域。
 
-从 URL 提取 token 时保留原始 URL 供工具参数使用；若 schema 只接受 ID，再传对应路径段。不要把一类 token 猜成另一类。
+从 URL 提取 token 时保留原始 URL；工具参数需要 ID 时传对应路径段。不要把一类 token 猜成另一类。
 
 ## 选择读取范围
 
-下列是本项目工具目录中的名称和字段示例，调用时对照实际 schema；宿主可能改写工具名。
+按下表中的工具名和字段调用：
 
 | 操作 | 工具名 | 关键 JSON 字段 |
 |---|---|---|
@@ -36,7 +36,7 @@
 
 `heading` 是子串匹配，多标题命中时可能只返回首个并提示候选；有歧义时核对候选或使用块范围。Wiki 和 Sheet 导出工具默认可能写入服务端文件；不要把返回的路径当正文。优先解析 Wiki 的 `obj_token` 后调用对应读取工具。
 
-先根据 MCP 工具描述和 schema 找到支持的读取方式。大文档优先使用 outline、按标题读取、关键词定位或块分页等选择性读取能力；只在用户要全文或确有必要时才读取全篇。读到多页结果时按工具返回的分页 token 继续，直到覆盖用户要求的范围。
+大文档优先使用 outline、按标题读取、关键词定位或块分页等选择性读取能力；只在用户要全文或确有必要时才读取全篇。读到多页结果时按工具返回的分页 token 继续，直到覆盖用户要求的范围。
 
 电子表格优先限定工作表和范围。对结构分析使用工具返回的 JSON/块类型；对内容总结使用易读文本。不要为了“完整”把无关原始响应整段塞进上下文。
 
