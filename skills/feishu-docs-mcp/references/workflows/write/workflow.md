@@ -12,7 +12,7 @@
 
 | 意图 | 选择方式 |
 |---|---|
-| 新建文档 | 使用创建工具，标题取用户给定值；成功后从工具结果取 token/链接 |
+| 新建文档 | 优先使用 Docx 创建工具（如 `feishu-cli_doc_create`）；若未暴露，则使用 Wiki 节点创建工具（如 `feishu-cli_wiki_create`）在既有知识空间创建 `docx` 节点。标题取用户给定值；成功后从工具结果取文档 token/链接。不得先创建应用或 Wiki 空间 |
 | 末尾新增 | 使用明确的追加能力 |
 | 替换或插入章节 | 使用按标题/块范围的局部更新能力，并核对选中范围 |
 | 完全重写 | 只在用户明确要求覆盖整篇时使用 overwrite 类能力 |
@@ -22,7 +22,11 @@
 
 ## 内联 Markdown 写入
 
-当前工具名示例为 `feishu-cli_doc_create` 和 `feishu-cli_doc_content-update`。新建先传 `{"title":"文档标题","output":"json"}`，从成功结果提取真实 `document_id`，再通过内容更新工具写入。不要把“创建空文档成功”当作“正文已写入”。
+当前工具名示例为 `feishu-cli_doc_create` 和 `feishu-cli_doc_content-update`。Docx 创建工具可用时，先传 `{"title":"文档标题","output":"json"}`，从成功结果提取真实 `document_id`，再通过内容更新工具写入。
+
+若服务端未暴露 `doc_create` 但暴露 `wiki_create`，它可在已有知识空间中创建文档节点，不会创建空间。传 `title`、`obj-type: "docx"` 和 `output: "json"`；`space-id` 只有在工具 schema 要求时才传。若需要选择目标空间，使用已配置的固定空间，或查看现有空间；存在多个且用户未指定时再询问。成功后从结果取文档对象 token，再用内容更新工具写入正文。不要把“创建空文档成功”当作“正文已写入”。
+
+“创建文档”只指创建 Docx 并写入正文。不要因用户没有指定知识库或空间，就改为创建应用或 Wiki 空间；不要调用 `apps create`、`wiki space-create` 或权限管理工具。用户明确要求这些独立操作时，才切换到对应能力。
 
 章节替换的参数示例（`doxcn_fixture` 仅为示例，不可直接执行）：
 

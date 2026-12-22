@@ -40,6 +40,21 @@
 
 电子表格优先限定工作表和范围。对结构分析使用工具返回的 JSON/块类型；对内容总结使用易读文本。不要为了“完整”把无关原始响应整段塞进上下文。
 
+## 写入电子表格
+
+用户要求填充或更新单元格时使用 `feishu-cli_sheet_write`；追加行时使用 `feishu-cli_sheet_append`。两者需 `spreadsheet_token`、`range` 和内联 `data`（JSON 二维数组字符串），例如：
+
+```json
+{
+  "spreadsheet_token": "shtcn_fixture",
+  "range": "Sheet1!A1:B2",
+  "data": "[[\"姓名\",\"年龄\"],[\"张三\",25]]",
+  "output": "json"
+}
+```
+
+`spreadsheet_token` 可使用 `wiki_create` 创建 Sheet 后返回的对象 token。新建后先调用 `sheet_list-sheets` 获取工作表 ID，再用 `SheetID!A1:B2` 形式指定范围。`data` 必须是 JSON 二维数组的字符串；编辑已有表格时先读取目标范围，再按用户指定范围写入，避免覆盖其他内容。只有用户明确要求时才追加行。
+
 ## 结果与限制
 
 - 清楚区分文档里写的事实和你的推断；摘要保留关键标题、数字、日期及来源位置（若结果含 block ID）。

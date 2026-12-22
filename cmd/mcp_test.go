@@ -34,16 +34,16 @@ func buildMCPSelectorTree() *cobra.Command {
 	return root
 }
 
-func TestMCPSelectorExposesRunnableFeishuCommandsByDefault(t *testing.T) {
+func TestMCPSelectorOnlyExposesDocsAndReadTools(t *testing.T) {
 	t.Setenv(wikiTargetSpaceIDEnv, "")
-	root := buildMCPSelectorTree()
-	for _, path := range []string{"wiki create", "doc read", "calendar list", "move-docs-to-wiki"} {
-		cmd, _, err := root.Find(strings.Fields(path))
-		if err != nil {
-			t.Fatalf("查找 %q 失败: %v", path, err)
-		}
-		if !mcpCmdSelector(cmd) {
+	for _, path := range []string{"doc create", "doc content-update", "markdown create", "markdown fetch", "wiki create", "wiki get", "wiki nodes", "sheet read", "sheet write", "sheet append", "sheet export"} {
+		if !mcpCmdSelector(runnableCommandForPath(path)) {
 			t.Errorf("%q 应作为 MCP 工具暴露", path)
+		}
+	}
+	for _, path := range []string{"apps create", "wiki space-create", "wiki delete-space", "sheet create", "calendar list", "drive push", "api"} {
+		if mcpCmdSelector(runnableCommandForPath(path)) {
+			t.Errorf("%q 不得作为 MCP 工具暴露", path)
 		}
 	}
 }
@@ -54,10 +54,10 @@ func TestMCPSelectorEnforcesWikiSpacePolicy(t *testing.T) {
 		"wiki create",
 		"doc read",
 		"doc content-update",
+		"wiki get",
+		"sheet read",
 		"sheet write",
-		"bitable record batch-create",
-		"bitable table create",
-		"calendar list",
+		"sheet append",
 	} {
 		if !mcpCmdSelector(runnableCommandForPath(path)) {
 			t.Errorf("配置 Wiki 限制后 %q 应继续暴露", path)
@@ -75,6 +75,7 @@ func TestMCPSelectorEnforcesWikiSpacePolicy(t *testing.T) {
 		"drive duplicate",
 		"file upload",
 		"file new",
+		"apps create",
 		"sheet create",
 		"sheet import-md",
 		"bitable create",
@@ -95,9 +96,14 @@ func TestMCPSelectorEnforcesWikiSpacePolicy(t *testing.T) {
 
 func TestMCPWikiSpacePolicyDoesNotChangeToolsWhenUnset(t *testing.T) {
 	t.Setenv(wikiTargetSpaceIDEnv, "")
-	for _, path := range []string{"api", "doc create", "drive push"} {
+	for _, path := range []string{"doc create", "wiki create", "wiki get", "markdown fetch", "sheet read", "sheet write", "sheet append"} {
 		if !mcpCmdSelector(runnableCommandForPath(path)) {
-			t.Errorf("未配置 Wiki 限制时 %q 应保留原行为", path)
+			t.Errorf("未配置 Wiki 限制时文档命令 %q 应暴露", path)
+		}
+	}
+	for _, path := range []string{"api", "apps create", "drive push", "calendar list"} {
+		if mcpCmdSelector(runnableCommandForPath(path)) {
+			t.Errorf("未配置 Wiki 限制时无关命令 %q 仍不得暴露", path)
 		}
 	}
 }

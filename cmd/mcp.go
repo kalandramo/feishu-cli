@@ -10,15 +10,41 @@ import (
 // 本文件把 feishu-cli 的可执行命令树以 MCP server 形式暴露给外部 AI 客户端。
 // 每次工具调用都以子进程重新执行当前 CLI 二进制，复用现有的命令实现。
 //
-// Feishu 业务命令默认全部暴露，新增业务命令也会自动进入 MCP 工具列表。
+// MCP 默认只暴露文档工作流需要的 Docx、原生 Markdown、Wiki 文档创建/读取和 Sheet 读写工具。
+// 新增命令必须显式加入 allowlist，避免意外扩大工具面。
 // 本机认证、凭证配置与诊断命令不会暴露，避免工具读取或修改本地账号状态。
 // MCP 自身命令也被排除，避免递归启动 server 或暴露客户端配置。
-var mcpExcludedGroups = []string{
-	"auth",
-	"config",
-	"doctor",
-	"mcp",
-	"profile",
+var mcpAllowedCommandPaths = map[string]struct{}{
+	"doc add":            {},
+	"doc blocks":         {},
+	"doc content-update": {},
+	"doc create":         {},
+	"doc export":         {},
+	"doc get":            {},
+	"doc read":           {},
+	"markdown create":    {},
+	"markdown diff":      {},
+	"markdown fetch":     {},
+	"markdown overwrite": {},
+	"markdown patch":     {},
+	"wiki create":        {},
+	"wiki export":        {},
+	"wiki get":           {},
+	"wiki nodes":         {},
+	"wiki space-get":     {},
+	"wiki space-list":    {},
+	"wiki spaces":        {},
+	"sheet export":       {},
+	"sheet find":         {},
+	"sheet get":          {},
+	"sheet list-sheets":  {},
+	"sheet meta":         {},
+	"sheet read":         {},
+	"sheet read-plain":   {},
+	"sheet read-rich":    {},
+	"sheet write":        {},
+	"sheet append":       {},
+	"sheet table-get":    {},
 }
 
 // mcpExcludedFlags 隐藏凭证参数与本机配置覆盖参数。
@@ -57,23 +83,16 @@ func mcpCmdSelector(cmd *cobra.Command) bool {
 		return false
 	}
 
-	return !mcpIsExcludedGroup(cmd) && mcpWikiSpacePolicyAllows(cmd)
+	return mcpIsAllowedCommand(cmd) && mcpWikiSpacePolicyAllows(cmd)
 }
 
-// mcpIsExcludedGroup 按顶层命令组精确匹配，不使用子串匹配。
-func mcpIsExcludedGroup(cmd *cobra.Command) bool {
-	segments := strings.Fields(cmd.CommandPath())
-	if len(segments) < 2 {
-		// 根命令不是单项 Feishu 操作。
-		return true
+func mcpIsAllowedCommand(cmd *cobra.Command) bool {
+	parts := strings.Fields(cmd.CommandPath())
+	if len(parts) < 2 {
+		return false
 	}
-	topGroup := segments[1]
-	for _, excluded := range mcpExcludedGroups {
-		if topGroup == excluded {
-			return true
-		}
-	}
-	return false
+	_, allowed := mcpAllowedCommandPaths[strings.Join(parts[1:], " ")]
+	return allowed
 }
 
 func init() {

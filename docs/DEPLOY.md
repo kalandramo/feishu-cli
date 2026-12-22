@@ -38,13 +38,12 @@ feishu-cli 的配置目录**硬编码在 `$HOME/.feishu-cli`**（见
 
 优先级链（见 `internal/config/config.go`）：命令行 flag > 环境变量 > 配置文件。
 
-### 1.3 将文档资源限制在指定知识空间
+### 1.3 MCP 文档工具范围
 
-在 `deploy/k8s/deployment.yaml` 的容器 `env` 中加入 `FEISHU_WIKI_SPACE_ID`，值填写目标知识空间 ID。
+MCP 默认只暴露 Docx、原生 Markdown 工具，Wiki 文档节点的创建/读取，以及 Sheet 的读取、单元格写入和追加工具。不会暴露应用管理或 Wiki 空间创建/删除；Wiki 文档节点创建受 `FEISHU_WIKI_SPACE_ID` 约束（如已配置），新增命令必须在 `cmd/mcp.go` 的 allowlist 中显式批准。
+在容器 `env` 中配置 `FEISHU_WIKI_SPACE_ID` 后，`wiki create` 会使用该既有空间；调用方传入其他空间 ID 时会被拒绝。
 
-该变量启用 MCP 侧的固定目标策略：`wiki create` 自动使用配置的 space ID，若调用显式传入另一个 ID 则拒绝。在文档、云盘、表格、Bitable 和 Wiki 命令组中，创建、导入、复制、上传、同步、移动等入口默认关闭；经审查的现有文档/表格内写入命令保留，通用 `api` 透传关闭。新文档、电子表格和 Bitable 节点通过 `wiki create` 创建。未配置时保留原有工具列表与行为。
-
-配置后重新构建镜像（若代码版本变化）并执行 `kubectl apply -f deploy/k8s/deployment.yaml`，再检查 Pod 的 MCP 工具列表确认受限入口已消失。该策略限制 MCP 暴露面；飞书应用自身的开放平台权限仍需按最小权限原则配置。
+构建后用 `feishu-cli mcp tools` 检查工具列表，确认没有 `apps`、`wiki space-create`、`wiki delete-space`、`sheet create` 等工具。飞书应用自身的开放平台权限仍需按最小权限原则配置。
 
 > **局限**：本形态不支持 `auth login` 的持久化 User Token（那需要写
 > `~/.feishu-cli/token.json`）。需要 User Token 的工具可通过
@@ -54,16 +53,15 @@ feishu-cli 的配置目录**硬编码在 `$HOME/.feishu-cli`**（见
 
 ### 1.4 暴露的命令面
 
-MCP 工具列表由 `cmd/mcp.go` 的命令选择器控制。当前会暴露可执行的业务命令，
-排除 `auth`、`config`、`doctor`、`mcp`、`profile` 等本机配置或递归启动命令；
-凭证和本机覆盖参数也不会出现在工具 schema 中。构建后可用下面的命令核对实际工具数：
+MCP 工具列表由 `cmd/mcp.go` 的默认拒绝 allowlist 控制，仅暴露文档工作流需要的命令；
+新增业务命令不会自动进入工具列表。凭证和本机覆盖参数也不会出现在工具 schema 中。
+构建后可用下面的命令核对实际工具数和名称：
 
 ```bash
 feishu-cli mcp tools && jq 'length' mcp-tools.json
 ```
 
-需要收窄暴露面时，应在 `cmd/mcp.go` 的选择器中增加明确的命令或命令组过滤，
-并重新评估其中是否包含写入或破坏性操作。
+扩展暴露面时，在 `cmd/mcp.go` 中显式增加命令组或完整命令路径，并更新选择器测试。
 
 ---
 
