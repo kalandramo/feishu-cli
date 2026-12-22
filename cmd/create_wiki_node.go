@@ -14,7 +14,7 @@ var createWikiNodeCmd = &cobra.Command{
 	Long: `在指定知识空间中创建新的节点（文档）。
 
 参数:
-  --space-id      知识空间 ID（必填）
+  --space-id      知识空间 ID（未配置 FEISHU_WIKI_SPACE_ID 时必填）
   --title         节点标题（必填）
   --parent-node   父节点 Token（可选，不指定则创建在根目录）
   --obj-type      文档类型（可选，默认 docx）
@@ -24,6 +24,7 @@ var createWikiNodeCmd = &cobra.Command{
   docx      新版文档（默认）
   doc       旧版文档
   sheet     电子表格
+  bitable   多维表格
 
 节点类型（--node-type）:
   origin    实体节点（默认）
@@ -46,7 +47,11 @@ var createWikiNodeCmd = &cobra.Command{
 			return err
 		}
 
-		spaceID, _ := cmd.Flags().GetString("space-id")
+		requestedSpaceID, _ := cmd.Flags().GetString("space-id")
+		spaceID, err := resolveWikiTargetSpaceID(requestedSpaceID)
+		if err != nil {
+			return err
+		}
 		title, _ := cmd.Flags().GetString("title")
 		parentNode, _ := cmd.Flags().GetString("parent-node")
 		objType, _ := cmd.Flags().GetString("obj-type")
@@ -87,13 +92,16 @@ var createWikiNodeCmd = &cobra.Command{
 
 func init() {
 	wikiCmd.AddCommand(createWikiNodeCmd)
-	createWikiNodeCmd.Flags().String("space-id", "", "知识空间 ID（必填）")
+	createWikiNodeCmd.Flags().String("space-id", "", "知识空间 ID（受 FEISHU_WIKI_SPACE_ID 限制）")
 	createWikiNodeCmd.Flags().String("title", "", "节点标题（必填）")
 	createWikiNodeCmd.Flags().String("parent-node", "", "父节点 Token（可选）")
-	createWikiNodeCmd.Flags().String("obj-type", "docx", "文档类型：docx/doc/sheet（默认 docx）")
+	createWikiNodeCmd.Flags().String("obj-type", "docx", "文档类型：docx/doc/sheet/bitable（默认 docx）")
 	createWikiNodeCmd.Flags().String("node-type", "origin", "节点类型：origin/shortcut（默认 origin）")
 	createWikiNodeCmd.Flags().String("origin-node-token", "", "快捷方式指向的源节点 Token（当 --node-type=shortcut 时必填）")
 	createWikiNodeCmd.Flags().StringP("output", "o", "", "输出格式（json）")
-	mustMarkFlagRequired(createWikiNodeCmd, "space-id", "title")
+	mustMarkFlagRequired(createWikiNodeCmd, "title")
+	if configuredWikiTargetSpaceID() == "" {
+		mustMarkFlagRequired(createWikiNodeCmd, "space-id")
+	}
 	createWikiNodeCmd.Flags().String("user-access-token", "", "User Access Token（可选，用于访问个人知识库）")
 }

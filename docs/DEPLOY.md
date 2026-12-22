@@ -34,8 +34,17 @@ feishu-cli 的配置目录**硬编码在 `$HOME/.feishu-cli`**（见
 | `FEISHU_APP_ID` | 飞书应用 app_id | 是 |
 | `FEISHU_APP_SECRET` | 飞书应用 app_secret | 是 |
 | `MCP_AUTH_TOKEN` | MCP 客户端静态 Bearer token | 生产必需 |
+| `FEISHU_WIKI_SPACE_ID` | 限制 MCP 创建文档资源的目标知识空间；不填则不启用 | 否 |
 
 优先级链（见 `internal/config/config.go`）：命令行 flag > 环境变量 > 配置文件。
+
+### 1.3 将文档资源限制在指定知识空间
+
+在 `deploy/k8s/deployment.yaml` 的容器 `env` 中加入 `FEISHU_WIKI_SPACE_ID`，值填写目标知识空间 ID。
+
+该变量启用 MCP 侧的固定目标策略：`wiki create` 自动使用配置的 space ID，若调用显式传入另一个 ID 则拒绝。在文档、云盘、表格、Bitable 和 Wiki 命令组中，创建、导入、复制、上传、同步、移动等入口默认关闭；经审查的现有文档/表格内写入命令保留，通用 `api` 透传关闭。新文档、电子表格和 Bitable 节点通过 `wiki create` 创建。未配置时保留原有工具列表与行为。
+
+配置后重新构建镜像（若代码版本变化）并执行 `kubectl apply -f deploy/k8s/deployment.yaml`，再检查 Pod 的 MCP 工具列表确认受限入口已消失。该策略限制 MCP 暴露面；飞书应用自身的开放平台权限仍需按最小权限原则配置。
 
 > **局限**：本形态不支持 `auth login` 的持久化 User Token（那需要写
 > `~/.feishu-cli/token.json`）。需要 User Token 的工具可通过
@@ -43,7 +52,7 @@ feishu-cli 的配置目录**硬编码在 `$HOME/.feishu-cli`**（见
 > 以此方式运行时，所有调用都共享该 User Token 对应的用户身份。若要让多个调用者
 > 以各自身份执行，需要实现调用者身份认证与逐用户 Token 映射，不能共用单一环境变量。
 
-### 1.3 暴露的命令面
+### 1.4 暴露的命令面
 
 MCP 工具列表由 `cmd/mcp.go` 的命令选择器控制。当前会暴露可执行的业务命令，
 排除 `auth`、`config`、`doctor`、`mcp`、`profile` 等本机配置或递归启动命令；

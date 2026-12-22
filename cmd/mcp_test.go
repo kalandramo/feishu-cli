@@ -35,6 +35,7 @@ func buildMCPSelectorTree() *cobra.Command {
 }
 
 func TestMCPSelectorExposesRunnableFeishuCommandsByDefault(t *testing.T) {
+	t.Setenv(wikiTargetSpaceIDEnv, "")
 	root := buildMCPSelectorTree()
 	for _, path := range []string{"wiki create", "doc read", "calendar list", "move-docs-to-wiki"} {
 		cmd, _, err := root.Find(strings.Fields(path))
@@ -45,6 +46,72 @@ func TestMCPSelectorExposesRunnableFeishuCommandsByDefault(t *testing.T) {
 			t.Errorf("%q 应作为 MCP 工具暴露", path)
 		}
 	}
+}
+
+func TestMCPSelectorEnforcesWikiSpacePolicy(t *testing.T) {
+	t.Setenv(wikiTargetSpaceIDEnv, "sp-fixed")
+	for _, path := range []string{
+		"wiki create",
+		"doc read",
+		"doc content-update",
+		"sheet write",
+		"bitable record batch-create",
+		"bitable table create",
+		"calendar list",
+	} {
+		if !mcpCmdSelector(runnableCommandForPath(path)) {
+			t.Errorf("配置 Wiki 限制后 %q 应继续暴露", path)
+		}
+	}
+	for _, path := range []string{
+		"api",
+		"doc create",
+		"doc import",
+		"doc clone",
+		"drive import",
+		"drive move",
+		"drive push",
+		"drive upload",
+		"drive duplicate",
+		"file upload",
+		"file new",
+		"sheet create",
+		"sheet import-md",
+		"bitable create",
+		"bitable copy",
+		"slides create",
+		"markdown create",
+		"wiki move",
+		"wiki move-docs",
+		"wiki move-to-drive",
+		"wiki node-copy",
+		"wiki space-create",
+	} {
+		if mcpCmdSelector(runnableCommandForPath(path)) {
+			t.Errorf("配置 Wiki 限制后绕过入口 %q 不得暴露", path)
+		}
+	}
+}
+
+func TestMCPWikiSpacePolicyDoesNotChangeToolsWhenUnset(t *testing.T) {
+	t.Setenv(wikiTargetSpaceIDEnv, "")
+	for _, path := range []string{"api", "doc create", "drive push"} {
+		if !mcpCmdSelector(runnableCommandForPath(path)) {
+			t.Errorf("未配置 Wiki 限制时 %q 应保留原行为", path)
+		}
+	}
+}
+
+func runnableCommandForPath(path string) *cobra.Command {
+	root := &cobra.Command{Use: "feishu-cli"}
+	parent := root
+	for _, part := range strings.Fields(path) {
+		child := &cobra.Command{Use: part}
+		parent.AddCommand(child)
+		parent = child
+	}
+	parent.RunE = func(*cobra.Command, []string) error { return nil }
+	return parent
 }
 
 func TestMCPSelectorExcludesLocalSensitiveGroups(t *testing.T) {

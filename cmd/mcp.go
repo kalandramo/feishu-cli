@@ -57,7 +57,7 @@ func mcpCmdSelector(cmd *cobra.Command) bool {
 		return false
 	}
 
-	return !mcpIsExcludedGroup(cmd)
+	return !mcpIsExcludedGroup(cmd) && mcpWikiSpacePolicyAllows(cmd)
 }
 
 // mcpIsExcludedGroup 按顶层命令组精确匹配，不使用子串匹配。

@@ -17,6 +17,7 @@ func initCreateWikiNodeTestConfig(t *testing.T, baseURL string) {
 	t.Helper()
 	viper.Reset()
 	t.Cleanup(viper.Reset)
+	t.Setenv(wikiTargetSpaceIDEnv, "")
 	t.Setenv("FEISHU_USER_ACCESS_TOKEN", "")
 	configPath := filepath.Join(t.TempDir(), "config.yaml")
 	content := fmt.Sprintf("app_id: cli_test\napp_secret: test_secret\nbase_url: %q\n", baseURL)
